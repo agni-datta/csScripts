@@ -1,18 +1,18 @@
 ---
-title: "csScripts"
-aliases: "csScripts"
-linter-yaml-title-alias: "csScripts"
+title: README
+aliases: README, 'README, "csScripts"'
+linter-yaml-title-alias: README
 date created: Monday, April 20th 2026, 10:44:03 pm
-date modified: 2026-07-21
+date modified: Tuesday, August 18th 2026, 10:56:17 am
 ---
 
 <!-- @format -->
 
-# csScripts
+## csScripts
 
 Python 3.10+ utilities for LaTeX projects, file operations, and research workflows. The package exposes typed modules and selected command-line entry points.
 
-## Directory Structure
+### Directory Structure
 
 ```
 csScripts/
@@ -67,12 +67,12 @@ csScripts/
     └── test_remove_comments.py
 ```
 
-## Requirements
+### Requirements
 
 - Python 3.10+
 - External tools (where applicable): `aspell`, `latexmk`, `qpdf`, `ghostscript`, `rclone`, `7z`, `gpg`, `black`, `isort`
 
-## Installation
+### Installation
 
 ```bash
 git clone https://github.com/agni-datta/csScripts.git
@@ -82,7 +82,7 @@ pip install -e .
 pip install -e ".[dev]"
 ```
 
-## CLI Entry Points
+### CLI Entry Points
 
 | Command | Script |
 | --- | --- |
@@ -95,7 +95,7 @@ pip install -e ".[dev]"
 | `cs-check-grammar` | `scripts/document/check_grammar.py` |
 | `cs-check-spelling` | `scripts/document/check_spelling.py` |
 
-## Usage Examples
+### Usage Examples
 
 ```bash
 # Check a LaTeX project for British spellings
@@ -111,7 +111,7 @@ cs-file-renamer /path/to/dir
 cs-code-formatter /path/to/project
 ```
 
-## Development
+### Development
 
 ```bash
 # Run tests
@@ -128,6 +128,6 @@ ruff check scripts/ tests/
 mypy scripts/
 ```
 
-## License
+### License
 
 [MIT](LICENSE) applies.
