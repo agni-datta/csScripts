@@ -1,9 +1,9 @@
 ---
 title: README
-aliases: README, 'README, "csScripts"'
+aliases: [README, 'README, "csScripts"']
 linter-yaml-title-alias: README
 date created: Monday, April 20th 2026, 10:44:03 pm
-date modified: Tuesday, August 18th 2026, 10:56:17 am
+date modified: Wednesday, October 14th 2026, 3:26:02 am
 ---
 
 <!-- @format -->
