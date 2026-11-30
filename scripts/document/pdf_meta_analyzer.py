@@ -4,9 +4,9 @@
 Extracts and displays:
 
 * **Document metadata** – author, title, creation date, producer, and other
-  XMP/Info-dictionary fields (via ``PyPDF2``).
+  XMP/Info-dictionary fields (via ``pypdf``).
 * **Font summary** – all fonts referenced in the document and whether each is
-  embedded, with subset detection (via ``PyPDF2`` object-tree walking).
+  embedded, with subset detection (via ``pypdf`` object-tree walking).
 * **Font-usage by page** – per-span font name and point size (via
   ``PyMuPDF`` / ``fitz``).
 
@@ -25,7 +25,7 @@ Usage::
     python -m scripts.document.pdf_meta_analyzer
 
 Dependencies:
-    PyPDF2 >= 3.0  (``pip install PyPDF2``)
+    pypdf >= 7.0  (``pip install pypdf``)
     PyMuPDF        (``pip install pymupdf``)
     rich           (``pip install rich``)
 
@@ -46,7 +46,7 @@ import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import fitz
-import PyPDF2
+import pypdf
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Prompt
@@ -63,9 +63,9 @@ class PDFMetadataExtractor:
         self.page_count: int = 0
 
     def extract(self) -> None:
-        """Extracts document metadata and page count using PyPDF2."""
+        """Extracts document metadata and page count using pypdf."""
         with open(self.pdf_path, "rb") as file_handle:
-            pdf_reader = PyPDF2.PdfReader(file_handle)
+            pdf_reader = pypdf.PdfReader(file_handle)
             self.page_count = len(pdf_reader.pages)
             self.metadata = dict(pdf_reader.metadata or {})
 
@@ -97,7 +97,7 @@ class PDFFontExtractor:
                 font_names.add(pdf_object["/BaseFont"])
             if isinstance(pdf_object, dict):
                 for key, value in pdf_object.items():
-                    if isinstance(value, PyPDF2.generic.DictionaryObject):
+                    if isinstance(value, pypdf.generic.DictionaryObject):
                         if any(
                             font_file_key in value
                             for font_file_key in (
@@ -108,13 +108,13 @@ class PDFFontExtractor:
                         ):
                             embedded_fonts.add(value.get("/BaseFont", "<unknown>"))
                         _walk_pdf_object(value, font_names, embedded_fonts)
-                    elif isinstance(value, PyPDF2.generic.ArrayObject):
+                    elif isinstance(value, pypdf.generic.ArrayObject):
                         for item in value:
                             if hasattr(item, "keys"):
                                 _walk_pdf_object(item, font_names, embedded_fonts)
 
         with open(self.pdf_path, "rb") as file_handle:
-            pdf_reader = PyPDF2.PdfReader(file_handle)
+            pdf_reader = pypdf.PdfReader(file_handle)
             for page in pdf_reader.pages:
                 resources = page.get("/Resources", {})
                 if resources:

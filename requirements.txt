@@ -1,6 +1,6 @@
 click>=8.0
 colorama>=0.4.4
-PyPDF2>=3.0
+pypdf>=7.0
 
 [dev]
 pytest>=7.0

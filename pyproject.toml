@@ -28,7 +28,7 @@ dependencies = [
     "click>=8.0",
     "colorama>=0.4.4",
     # PDF analysis
-    "PyPDF2>=3.0",
+    "pypdf>=7.0",
     "pymupdf>=1.23", # fitz – font/span extraction in pdf_meta_analyzer
     "rich>=13.0",    # terminal tables in pdf_meta_analyzer
     # Spell / grammar checking
