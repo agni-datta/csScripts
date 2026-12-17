@@ -1,12 +1,10 @@
-"""Tests for scripts.document.check_grammar."""
+"""Tests for csscripts."""
 
 from pathlib import Path
 
 import pytest
 
-from scripts.document.check_grammar import _RegexChecker
-from scripts.document.check_grammar import GrammarChecker
-from scripts.document.check_grammar import GrammarIssue
+from csscripts.grammar import GrammarChecker, GrammarIssue, _RegexChecker
 
 
 @pytest.fixture()

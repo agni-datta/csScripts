@@ -1,123 +1,135 @@
-## csScripts
+# csScripts
 
-This is a box of small Python tools for the chores around research writing: checking British spelling and grammar in LaTeX, cleaning auxiliary files, converting and signing PDFs, renaming files in bulk and a few system helpers. Each tool is a plain module that you can import or run on its own, and `script_launcher.py` shows them all in one menu. They need Python 3.10 or newer, and some call an outside program such as `aspell`, `qpdf` or `gpg`, which the list below names.
+csScripts is one command, `cs`, that runs small tools for papers, PDFs and files.
+Run `cs` to list the tools or `cs TOOL --help` for help with one tool.
 
-### Directory Structure
+Tools that change files show a preview and leave the files alone until you add `--yes`.
+For `cs lint`, use `--fix` to apply the changes.
 
-```
-csScripts/
-├── pyproject.toml          # build + tool config (black, isort, ruff, mypy, pytest)
-├── setup.py                # minimal shim (pyproject.toml is authoritative)
-├── requirements.txt
-├── script_launcher.py      # interactive menu launcher
-├── scripts/
-│   ├── document/           # LaTeX + PDF tools
-│   │   ├── book_structure_generator.py
-│   │   ├── check_british.py
-│   │   ├── check_grammar.py
-│   │   ├── check_spelling.py
-│   │   ├── directory_indexer.py
-│   │   ├── join_lines.py
-│   │   ├── latex_auxiliary_cleaner.py
-│   │   ├── latex_code_formatter.py
-│   │   ├── latex_document_generator.py
-│   │   ├── pdf_gpg_signer.py
-│   │   ├── pdf_linearizer.py
-│   │   ├── pdf_meta_analyzer.py
-│   │   ├── pdf_to_eps_converter.py
-│   │   ├── postscript_to_pdf_converter.py
-│   │   ├── remove_blank_lines.py
-│   │   └── remove_comments.py
-│   ├── file_ops/           # Batch renaming, search, sync
-│   │   ├── case_sensitive_file_renamer.py
-│   │   ├── directory_batch_renamer.py
-│   │   ├── file_batch_renamer.py
-│   │   ├── file_search_utility.py
-│   │   ├── fileops.py
-│   │   ├── mirror_shell.py
-│   │   └── pdf_batch_renamer.py
-│   └── utils/              # System, git, image, packaging
-│       ├── check_extensions.py
-│       ├── chocolatey_installer.py
-│       ├── code_formatter.py
-│       ├── folder_compressor.py
-│       ├── git_repository_reset.py
-│       ├── gnome_templates.py
-│       ├── image_to_nord_converter.py
-│       ├── nfo_renamer.py
-│       ├── package_housekeeping.py
-│       ├── setup_submodules.py
-│       └── track_repos.py
-└── tests/
-    ├── test_check_british.py
-    ├── test_check_grammar.py
-    ├── test_check_spelling.py
-    ├── test_join_lines.py
-    ├── test_remove_blank_lines.py
-    └── test_remove_comments.py
+## Install
+
+Run this command from the cloned repository with Python 3.11 or later.
+
+```sh
+uv tool install --editable .
 ```
 
-### Requirements
+This puts `cs` on your `PATH` so you can use it from any folder in future sessions.
+The command installs csScripts, black, isort and PyMarkdown together in an isolated environment.
 
-- Python 3.10+
-- External tools (where applicable): `aspell`, `latexmk`, `qpdf`, `ghostscript`, `rclone`, `7z`, `gpg`, `black`, `isort`
+For `cs grammar`, install the `grammar` extra and make sure Java is available for LanguageTool.
+For `cs nord`, install the `image` extra.
 
-### Installation
-
-```bash
-git clone https://github.com/agni-datta/csScripts.git
-cd csScripts
-pip install -e .
-# Install development dependencies
-pip install -e ".[dev]"
+```sh
+uv tool install --editable '.[grammar]'
+uv tool install --editable '.[image]'
 ```
 
-### CLI Entry Points
+Some tools need programs that you install separately.
+If a program is missing, the tool names it and explains how to install it.
 
-| Command | Script |
+| Program | Used by | Install |
+| --- | --- | --- |
+| ChkTeX | `cs lint` (LaTeX) | Included in TeX Live |
+| cargo, rustfmt, Clippy | `cs lint` (Rust) | rustup or `brew install rust` |
+| qpdf | `cs pdf-linearize` | `brew install qpdf` |
+| Ghostscript | `cs pdf-to-eps`, `cs ps-to-pdf` | `brew install ghostscript` |
+| GnuPG | `cs pdf-sign` | `brew install gnupg` |
+| 7-Zip | `cs compress` | `brew install sevenzip` |
+
+## Linting
+
+Run `cs lint` to check the current folder or `cs lint PATH...` to check specific files or folders.
+To limit the checks, add `--only` followed by one or more of `python`, `latex`, `markdown` and `rust`.
+
+```sh
+cs lint
+cs lint paper/ --only latex
+```
+
+When we search subfolders, we skip `.git`, virtual environments, `node_modules` and build output in `target`, `build` and `dist`.
+Use `--fix` to let black, isort, PyMarkdown and rustfmt rewrite files.
+
+| Kind | Files | Checker | Notes |
+| --- | --- | --- | --- |
+| Python | `.py` | isort (black profile), then black | Both use the project's `pyproject.toml` settings. |
+| LaTeX | `.tex` | ChkTeX | Reports only. We use the project's `.chktexrc` when present. Otherwise we mute warnings 1, 8, 12, 13, 24, 36 and 44 because they flag correct LaTeX far more often than mistakes. We skip `.sty` files because they contain package code rather than prose. |
+| Markdown | `.md` | PyMarkdown | We allow long lines (`md013`) and inline HTML (`md033`). |
+| Rust | `.rs` | rustfmt and Clippy | We run `cargo fmt` and `cargo clippy -D warnings` in each crate. For standalone `.rs` files we run only rustfmt. |
+
+The command exits with status 1 when anything needs attention, so you can use it in CI and Git hooks.
+
+## Tools
+
+### Check
+
+| Tool | What it does |
 | --- | --- |
-| `cs-book-generator` | `scripts/document/book_structure_generator.py` |
-| `cs-latex-cleaner` | `scripts/document/latex_auxiliary_cleaner.py` |
-| `cs-file-renamer` | `scripts/file_ops/file_batch_renamer.py` |
-| `cs-pdf-renamer` | `scripts/file_ops/pdf_batch_renamer.py` |
-| `cs-code-formatter` | `scripts/utils/code_formatter.py` |
-| `cs-check-british` | `scripts/document/check_british.py` |
-| `cs-check-grammar` | `scripts/document/check_grammar.py` |
-| `cs-check-spelling` | `scripts/document/check_spelling.py` |
+| `lint` | Check Python, LaTeX, Markdown and Rust files. |
+| `british` | List British spellings in LaTeX files for venues that require American English. |
+| `spelling` | Check spelling in LaTeX files. |
+| `grammar` | Check grammar with LanguageTool (requires the `grammar` extra). |
 
-### Usage Examples
+### Text
 
-```bash
-# Check a LaTeX project for British spellings
-cs-check-british path/to/project/
+| Tool | What it does |
+| --- | --- |
+| `join-lines` | Put each paragraph on one line. |
+| `squeeze-blanks` | Reduce consecutive blank lines to one in `.tex`, `.md`, `.txt` and `.bib` files. |
+| `strip-comments` | Remove LaTeX `%` comments and keep escaped percent signs (`\%`). |
 
-# Remove LaTeX comments from a file
-python -m scripts.document.remove_comments paper.tex
+### PDF
 
-# Batch rename files with sequential numbers
-cs-file-renamer /path/to/dir
+| Tool | What it does |
+| --- | --- |
+| `pdf-info` | Show metadata, page count and fonts. Flag fonts that are not embedded and exit with status 1, since publishers reject PDFs with these fonts. |
+| `pdf-linearize` | Use qpdf to prepare a PDF for fast web viewing. |
+| `pdf-sign` | Create a detached GPG signature named `FILE.pdf.sig`. |
+| `pdf-to-eps` | Convert PDF to EPS. |
+| `ps-to-pdf` | Convert PostScript to PDF with prepress settings and embedded fonts. |
 
-# Format all Python files in a directory
-cs-code-formatter /path/to/project
+### Files
+
+| Tool | What it does |
+| --- | --- |
+| `rename` | Rename files with `number`, `lower`, `upper`, `title`, `split-camel` or `articles-last`. Use `--ext` to filter by extension and `--folders` for folders. Refuse any rename that would cause a name collision. |
+| `index` | List files in JSON with each file's size and modification time. |
+| `extensions` | Find doubled or missing extensions and extensions with the wrong case. |
+| `compress` | Create a `.7z` archive. |
+| `nfo` | Rename each `.nfo` file to match its video. |
+
+### Images
+
+| Tool | What it does |
+| --- | --- |
+| `nord` | Recolour images with the Nord palette (requires the `image` extra). |
+
+## Examples
+
+```sh
+cs pdf-info paper.pdf                             # Check the fonts
+cs join-lines sections/                           # Preview paragraph changes
+cs join-lines sections/ --yes                     # Apply those changes
+cs rename split-camel ~/Downloads/papers --ext pdf # Preview new PDF names
+cs lint --fix                                     # Apply available fixes
 ```
 
-### Development
+## Development
 
-```bash
-# Run tests
-python3 -m pytest
+Run `uv run --extra dev pytest` to run the tests locally.
+In CI, we run the tests on Ubuntu and macOS.
+We also run `cs lint` on this repository and check that every tool responds to `--help`.
 
-# Format code
-black scripts/ tests/
-isort scripts/ tests/
+To add a tool, write a module in `src/csscripts/` with a `main(argv)` function that uses `argparse`.
+Register the tool in the `TOOLS` collection in `src/csscripts/cli.py`.
 
-# Lint
-ruff check scripts/ tests/
+## What changed in 2.0
 
-# Type check
-mypy scripts/
-```
+We removed the separate `cs-*` commands, the interactive launcher and many one-off scripts.
+We moved LaTeX cleanup and scaffolding to csLaTeXMCP and package backups to csBackup.
+We removed the Git reset, squash and push, and submodule tools because they rewrite history.
+You can still find the code for the removed tools in the Git history.
 
-### License
+## License
 
-[MIT](LICENSE) applies.
+MIT. See [LICENSE](LICENSE).

@@ -1,8 +1,8 @@
-"""Tests for scripts.document.remove_comments."""
+"""Tests for csscripts."""
 
 import pytest
 
-from scripts.document.remove_comments import CommentRemover
+from csscripts.comments import CommentRemover
 
 
 @pytest.fixture()

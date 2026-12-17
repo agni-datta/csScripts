@@ -1,8 +1,8 @@
-"""Tests for scripts.document.remove_blank_lines."""
+"""Tests for csscripts."""
 
 import pytest
 
-from scripts.document.remove_blank_lines import BlankLineCollapser
+from csscripts.blank_lines import BlankLineCollapser
 
 
 @pytest.fixture()

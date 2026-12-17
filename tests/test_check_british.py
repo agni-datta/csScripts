@@ -1,10 +1,10 @@
-"""Tests for scripts.document.check_british."""
+"""Tests for csscripts."""
 
 from pathlib import Path
 
 import pytest
 
-from scripts.document.check_british import BritishSpellingChecker
+from csscripts.british import BritishSpellingChecker
 
 
 @pytest.fixture()

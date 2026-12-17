@@ -1,13 +1,12 @@
-"""Tests for scripts.document.check_spelling."""
+"""Tests for csscripts."""
 
 from collections import Counter
 from pathlib import Path
-from unittest.mock import MagicMock
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from scripts.document.check_spelling import SpellingChecker
+from csscripts.spelling import SpellingChecker
 
 
 @pytest.fixture()
@@ -23,7 +22,7 @@ def tex_file(tmp_path: Path) -> Path:
 
 
 def test_returns_counter(checker: SpellingChecker, tex_file: Path) -> None:
-    with patch("scripts.document.check_spelling.subprocess.run") as mock_run:
+    with patch("csscripts.spelling.subprocess.run") as mock_run:
         mock_run.return_value = MagicMock(stdout="mispelled\nmispelled\ntypo\n")
         result = checker.check_file(tex_file)
     assert isinstance(result, Counter)
@@ -34,14 +33,14 @@ def test_returns_counter(checker: SpellingChecker, tex_file: Path) -> None:
 def test_empty_output_returns_empty_counter(
     checker: SpellingChecker, tex_file: Path
 ) -> None:
-    with patch("scripts.document.check_spelling.subprocess.run") as mock_run:
+    with patch("csscripts.spelling.subprocess.run") as mock_run:
         mock_run.return_value = MagicMock(stdout="")
         result = checker.check_file(tex_file)
     assert len(result) == 0
 
 
 def test_aspell_called_with_tex_mode(checker: SpellingChecker, tex_file: Path) -> None:
-    with patch("scripts.document.check_spelling.subprocess.run") as mock_run:
+    with patch("csscripts.spelling.subprocess.run") as mock_run:
         mock_run.return_value = MagicMock(stdout="")
         checker.check_file(tex_file)
     call_args = mock_run.call_args

@@ -1,8 +1,8 @@
-"""Tests for scripts.document.join_lines."""
+"""Tests for csscripts."""
 
 import pytest
 
-from scripts.document.join_lines import LineJoiner
+from csscripts.join_lines import LineJoiner
 
 
 @pytest.fixture()

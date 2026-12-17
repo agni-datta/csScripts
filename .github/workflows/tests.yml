@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -27,3 +31,12 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Tests
         run: python -B -m pytest -q
+      # cs checks its own Python and Markdown, so the repository stays tidy.
+      - name: Lint
+        run: cs lint
+      - name: Every tool answers --help
+        run: |
+          cs list
+          for tool in $(python -c "from csscripts.cli import TOOLS; print(' '.join(t for t in TOOLS if t not in {'grammar', 'nord'}))"); do
+            cs "$tool" --help > /dev/null
+          done
