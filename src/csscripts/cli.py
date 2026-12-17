@@ -25,6 +25,7 @@ TOOLS = {
         "list British spellings in LaTeX files",
         False,
     ),
+    "links": ("Check", "links", "main", "check external Markdown links", True),
     "spelling": ("Check", "spelling", "main", "spell-check LaTeX files", False),
     "grammar": (
         "Check",
@@ -100,6 +101,7 @@ TOOLS = {
         False,
     ),
     "nfo": ("Files", "nfo", "main", "rename .nfo files to match their video", False),
+    "read": ("Reading", "read", "main", "list and file queued papers", True),
     "note": ("Reading", "notes", "main", "create and find notes in csNotes", True),
     "feeds": (
         "Reading",

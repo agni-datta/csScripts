@@ -59,6 +59,10 @@ Use `--fix` to let black, isort, PyMarkdown and rustfmt rewrite files.
 
 The command exits with status 1 when anything needs attention, so you can use it in CI and Git hooks.
 
+## Markdown links
+
+The command `cs links` checks every web link in the Markdown files under the current folder, or under the files and folders that you name, as in `cs links README.md docs`. It skips code, checks each address once and prints the first place where a broken or doubtful link appears. A page that is gone (404 or 410) or a host that no longer exists counts as broken, and only then does the command exit with status 1. Sites that block scripts or have certificate trouble often answer 401, 403 or 429, so we list those as unverified and leave the verdict to you. The options `--workers` (8 by default) and `--timeout` (20 seconds) tune the speed.
+
 ## Notes
 
 We use `cs note new` to create a Markdown note and add it to the folder index.
@@ -68,7 +72,10 @@ We look for notes in the folder given by `--root`, then in `CS_NOTES`, then in `
 ```sh
 cs note new "Lattice Reduction" --in subjects/lattices --description "Bases, LLL and BKZ"
 cs note find git branches
+cs note find --pdf --open rational proofs
 ```
+
+A search reads the `.tex` notes as well. With `--pdf`, it also covers every page of the PDFs in the notes and in the reading list, and it prints the file, the page and a short snippet. The text comes from `pdftotext` (part of Poppler, `brew install poppler`), and a cache in `~/.cache/csscripts/pdf-text/` makes every search after the first one fast. Results stop at 200. Together with `--open`, a PDF that you pick in `fzf` opens in the system viewer.
 
 ## Feeds
 
@@ -87,12 +94,25 @@ cs feeds digest
 cs feeds schedule on --at 08:00
 ```
 
+## Reading list
+
+Once a paper from the queue is read, `cs read` files it in the reading list. On its own, the command lists the queue by number. The reading list is found through `--root`, then `CS_READING_LIST`, then `~/Drive/Repositories/Knowledge/csResearch`, and the queue through `--queue` or `CS_READING_QUEUE`.
+
+```sh
+cs read
+cs read file 2 --topic zero-knowledge-proofs
+cs read file 2 --topic zero-knowledge-proofs --yes
+```
+
+Without `--yes`, the command only shows the file name, the new row of the topic table and the queue row that it would remove. For ePrint and arXiv links it works out the PDF, the year and the venue by itself, while other links need `--pdf` (a URL or a local file) and perhaps `--year` and `--venue`. Some sites, ePrint among them, refuse downloads by scripts, so save the PDF in the browser and pass its path with `--pdf`. With `--yes`, the PDF goes into the topic folder, the row goes in by year, both paper counts go up and the queue row disappears.
+
 ## Tools
 
 ### Check
 
 | Tool | What it does |
 | --- | --- |
+| `links` | Check external links in Markdown files. |
 | `lint` | Check Python, LaTeX, Markdown and Rust files. |
 | `british` | List British spellings in LaTeX files for venues that require American English. |
 | `spelling` | Check spelling in LaTeX files. |
@@ -130,7 +150,8 @@ cs feeds schedule on --at 08:00
 
 | Tool | What it does |
 | --- | --- |
-| `note` | Create and find Markdown notes in csNotes. |
+| `note` | Create Markdown notes and search notes and PDFs. |
+| `read` | List queued papers and file them by topic. |
 | `feeds` | Read RSS and Atom feeds and write a daily digest. |
 
 ### Images

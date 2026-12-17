@@ -10,6 +10,7 @@ a missing one is reported and skipped.
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from dataclasses import dataclass
@@ -114,7 +115,52 @@ def lint_latex(files: list[Path], fix: bool, report: Report) -> None:
         report.issues += len(lines)
 
 
+def math_problems(path: Path) -> list[str]:
+    """Find display math that Markdown would read as Markdown.
+
+    GitHub and Markdown formatters treat the inside of $$ ... $$ as ordinary
+    text, so a blank line ends the formula, a lone = or - turns the line above
+    into a heading, a line starting with - or 1. becomes a list item, and an
+    escaped \\_ prints a literal underscore instead of a subscript.
+    """
+    problems = []
+    math = fence = False
+    opened = 0
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for number, line in enumerate(lines, 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        if fence:
+            continue
+        if line.strip() == "$$":
+            math, opened = not math, number
+            continue
+        segments = [line] if math else re.findall(r"(?<!\\)\$[^$\n]+\$", line)
+        if any("\\_" in s or "\\*" in s for s in segments):
+            problems.append(f"{number}: an escaped \\_ or \\* in math")
+        if not math:
+            continue
+        if not line.strip():
+            problems.append(f"{number}: a blank line inside $$ math")
+        elif re.fullmatch(r"\s*(=+|-+)\s*", line):
+            problems.append(f"{number}: a lone = or - inside $$ math")
+        elif re.match(r"\s{0,3}([-+*]|\d+[.)]|#{1,6})\s", line):
+            problems.append(
+                f"{number}: a math line that reads as a list item or heading"
+            )
+    if math:
+        problems.append(f"{opened}: $$ is never closed")
+    return [
+        f"{path}:{p.split(':', 1)[0]}:1: MATH: {p.split(': ', 1)[1]}" for p in problems
+    ]
+
+
 def lint_markdown(files: list[Path], fix: bool, report: Report) -> None:
+    for path in files:
+        problems = math_problems(path)
+        for problem in problems:
+            print(problem)
+        report.issues += len(problems)
     pymarkdown = _module("pymarkdown")
     if pymarkdown is None:
         report.skip("markdown (reinstall csScripts to get PyMarkdown)")

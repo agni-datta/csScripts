@@ -1,5 +1,6 @@
 """Offline tests for cs note."""
 
+import os
 from datetime import date
 
 import pytest
@@ -10,8 +11,9 @@ from csscripts.common import ToolError
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
+    monkeypatch.delenv("CS_READING_LIST", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    for kind in ("CONFIG", "DATA", "STATE"):
+    for kind in ("CONFIG", "DATA", "STATE", "CACHE"):
         monkeypatch.setenv(f"XDG_{kind}_HOME", str(tmp_path / kind))
 
 
@@ -98,3 +100,44 @@ def test_summary(tmp_path, capsys):
     notes.main(["--root", str(tmp_path)])
     out = capsys.readouterr().out
     assert str(tmp_path.resolve()) in out and "1 note" in out and "a.md" in out
+
+
+def test_pdf(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "notes"
+    reading = tmp_path / "papers"
+    root.mkdir()
+    reading.mkdir()
+    monkeypatch.setenv("CS_READING_LIST", str(reading))
+    calls = []
+
+    def extract(path):
+        calls.append(path)
+        return "First\fSecond\fFIRST   and\nsecond\f"
+
+    monkeypatch.setattr(notes, "extract_text", extract)
+    pdf = root / "a.pdf"
+    pdf.touch()
+    (reading / "b.pdf").touch()
+    (root / "note.md").write_text("first second")
+    args = ["find", "--root", str(root), "--pdf", "first", "second"]
+    notes.main(args)
+    out = capsys.readouterr().out
+    assert "note.md:1:" in out
+    assert "a.pdf:p.3: …FIRST and second…" in out
+    assert "papers/b.pdf:p.3:" in out
+    assert out.count(":p.") == 2
+    notes.main(args)
+    assert len(calls) == 2
+    stamp = pdf.stat().st_mtime_ns + 1000000000
+    os.utime(pdf, ns=(stamp, stamp))
+    notes.main(args)
+    assert len(calls) == 3 and calls[-1] == pdf
+
+
+def test_find_reads_latex(tmp_path, capsys):
+    from csscripts import notes
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "main.tex").write_text("\\section{Gradient barriers}\n")
+    notes.main(["find", "gradient", "--root", str(tmp_path)])
+    assert "a/main.tex:1:" in capsys.readouterr().out

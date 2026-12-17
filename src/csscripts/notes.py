@@ -1,6 +1,7 @@
 """Create and search Markdown notes."""
 
 import argparse
+import hashlib
 import os
 import re
 import shlex
@@ -9,10 +10,11 @@ import subprocess
 import sys
 import unicodedata
 from datetime import date
-from itertools import islice
+from itertools import chain, islice
 from pathlib import Path
 
 from .common import ToolError
+from .read import atomic_write, reading_root
 
 
 def slug(title: str) -> str:
@@ -121,10 +123,10 @@ def create(root, args):
         edit(path)
 
 
-def files(root):
+def files(root, pattern="*.md"):
     return (
         p
-        for p in root.rglob("*.md")
+        for p in root.rglob(pattern)
         if ".git" not in p.relative_to(root).parts
         and not p.is_symlink()
         and p.is_file()
@@ -133,7 +135,9 @@ def files(root):
 
 def matches(root, words):
     terms = [word.casefold() for word in words]
-    for path in sorted(files(root)):
+    # The longest notes are LaTeX documents, so a search also reads .tex files.
+    paths = chain(files(root), files(root, "*.tex")) if terms else files(root)
+    for path in sorted(paths):
         name = path.relative_to(root)
         with path.open(encoding="utf-8", errors="replace") as stream:
             for number, line in enumerate(stream, 1):
@@ -151,8 +155,63 @@ def matches(root, words):
                     yield f"{name}:1: ", path, 1
 
 
+def extract_text(path):
+    try:
+        return subprocess.check_output(
+            ["pdftotext", "-enc", "UTF-8", str(path), "-"], encoding="utf-8"
+        )
+    except FileNotFoundError as error:
+        raise ToolError(
+            "pdftotext is not installed. Install poppler (brew install poppler)."
+        ) from error
+    except subprocess.CalledProcessError:
+        # A damaged or encrypted PDF has no text to search, so we skip it.
+        print(f"Cannot read the text of {path}.", file=sys.stderr)
+        return ""
+
+
+def pdf_text(path):
+    stat = path.stat()
+    key = f"{path.resolve()}:{stat.st_size}:{stat.st_mtime_ns}"
+    folder = (
+        Path(os.getenv("XDG_CACHE_HOME") or "~/.cache").expanduser()
+        / "csscripts/pdf-text"
+    )
+    cache = folder / (hashlib.sha1(key.encode()).hexdigest() + ".txt")
+    if cache.exists():
+        return cache.read_text(encoding="utf-8")
+    text = extract_text(path)
+    folder.mkdir(parents=True, exist_ok=True)
+    atomic_write(cache, text)
+    return text
+
+
+def pdf_matches(root, words):
+    terms = [" ".join(word.casefold().split()) for word in words]
+    reading = reading_root()
+    seen = set()
+    for folder, base in ((root, root), (reading, reading.parent)):
+        if not folder.is_dir():
+            continue
+        for path in sorted(files(folder, "*.[pP][dD][fF]")):
+            if path in seen:
+                continue
+            seen.add(path)
+            for page, raw in enumerate(pdf_text(path).split("\f"), 1):
+                text = " ".join(raw.split())
+                folded = text.casefold()
+                if not text or not all(term in folded for term in terms):
+                    continue
+                pos = folded.find(terms[0]) if terms else 0
+                start = max(0, min(pos - 45, len(text) - 100))
+                yield f"{path.relative_to(base)}:p.{page}: …{text[start:start+100]}…", path, page
+
+
 def find(root, args):
-    results = {s: (p, n) for s, p, n in islice(matches(root, args.words), 200)}
+    hits = matches(root, args.words)
+    if args.pdf:
+        hits = chain(hits, pdf_matches(root, args.words))
+    results = {s: (p, n) for s, p, n in islice(hits, 200)}
     if (
         results
         and args.open
@@ -161,7 +220,11 @@ def find(root, args):
         and shutil.which("fzf")
     ):
         choice = subprocess.run(
-            ["fzf", "--delimiter", ":", "--preview", "cat ./{1}"],
+            (
+                ["fzf"]
+                if args.pdf
+                else ["fzf", "--delimiter", ":", "--preview", "cat ./{1}"]
+            ),
             cwd=root,
             input="\n".join(results),
             text=True,
@@ -169,7 +232,14 @@ def find(root, args):
         )
         selected = choice.stdout.rstrip("\n")
         if selected in results:
-            edit(*results[selected])
+            path, line = results[selected]
+            if path.suffix.lower() == ".pdf":
+                subprocess.run(
+                    ["open" if sys.platform == "darwin" else "xdg-open", str(path)],
+                    check=True,
+                )
+            else:
+                edit(path, line)
     else:
         for result in results:
             print(result)
@@ -186,6 +256,9 @@ def main(argv=None):
     new.add_argument("--no-edit", action="store_true")
     search = commands.add_parser("find", help="Search Markdown notes.")
     search.add_argument("words", nargs="*")
+    search.add_argument(
+        "--pdf", action="store_true", help="Search PDFs in notes and the reading list."
+    )
     search.add_argument("--open", action="store_true")
     for command in (new, search):
         command.add_argument("--root", type=Path, default=argparse.SUPPRESS)

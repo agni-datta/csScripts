@@ -4,6 +4,10 @@
 
 ### Additions
 
+- `cs links` checks the web links in Markdown files.
+- `cs note find --pdf` also searches the pages of PDFs in the notes and the reading list.
+- `cs read` files a paper from the reading queue in its topic folder.
+- `cs lint` reports display math that Markdown would misread.
 - We use `cs note` to create, index and search Markdown notes in csNotes.
 - We number posts in each digest so we can save them to our reading queue with `cs feeds save`.
 
