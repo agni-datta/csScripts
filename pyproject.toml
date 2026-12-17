@@ -4,12 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "csscripts"
-version = "2.0.0"
+version = "2.1.0"
 description = "Small command-line tools for papers, PDFs and files, run as `cs TOOL`"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
+    # RSS and Atom parsing for `cs feeds`.
+    "feedparser>=6.0",
     # Linters that `cs lint` runs from its own environment.
     "black>=24.0",
     "isort>=5.13",

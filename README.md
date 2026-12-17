@@ -59,6 +59,21 @@ Use `--fix` to let black, isort, PyMarkdown and rustfmt rewrite files.
 
 The command exits with status 1 when anything needs attention, so you can use it in CI and Git hooks.
 
+## Feeds
+
+Import your subscriptions from an OPML file and check that the feeds work.
+By default, `cs feeds` saves subscriptions in `~/.config/csscripts/feeds.opml` and reading history in `~/.local/state/csscripts/feeds.json`.
+It writes a dated HTML file in `~/.local/share/csscripts/digests/` whenever it finds new posts.
+The digest uses the Nord palette and DM Sans when installed (`brew install --cask font-dm-sans`), falling back to the system font.
+The daily job posts a notification and opens the digest in your browser.
+
+```sh
+cs feeds import ~/Downloads/subscriptions.opml
+cs feeds check
+cs feeds digest
+cs feeds schedule on --at 08:00
+```
+
 ## Tools
 
 ### Check
@@ -97,6 +112,12 @@ The command exits with status 1 when anything needs attention, so you can use it
 | `extensions` | Find doubled or missing extensions and extensions with the wrong case. |
 | `compress` | Create a `.7z` archive. |
 | `nfo` | Rename each `.nfo` file to match its video. |
+
+### Reading
+
+| Tool | What it does |
+| --- | --- |
+| `feeds` | Read RSS and Atom feeds and write a daily digest. |
 
 ### Images
 

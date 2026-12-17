@@ -100,6 +100,13 @@ TOOLS = {
         False,
     ),
     "nfo": ("Files", "nfo", "main", "rename .nfo files to match their video", False),
+    "feeds": (
+        "Reading",
+        "feeds",
+        "main",
+        "read RSS and Atom feeds and write a daily digest",
+        True,
+    ),
     "nord": (
         "Images",
         "nord",

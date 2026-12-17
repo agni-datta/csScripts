@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 2.1.0—2026-12-17
+
+### Additions
+
+- Use `cs feeds` to import OPML subscriptions, check RSS and Atom feeds and schedule a daily HTML digest.
+
 ## Version 2.0.0—2026-12-17
 
 ### Breaking Changes
