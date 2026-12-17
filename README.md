@@ -53,11 +53,22 @@ Use `--fix` to let black, isort, PyMarkdown and rustfmt rewrite files.
 | Kind | Files | Checker | Notes |
 | --- | --- | --- | --- |
 | Python | `.py` | isort (black profile), then black | Both use the project's `pyproject.toml` settings. |
-| LaTeX | `.tex` | ChkTeX | Reports only. We use the project's `.chktexrc` when present. Otherwise we mute warnings 1, 8, 12, 13, 24, 36 and 44 because they flag correct LaTeX far more often than mistakes. We skip `.sty` files because they contain package code rather than prose. |
-| Markdown | `.md` | PyMarkdown | We allow long lines (`md013`) and inline HTML (`md033`). |
+| LaTeX | `.tex` | ChkTeX | Reports only. We use the project's `.chktexrc` when present. Otherwise we mute warnings 1, 3, 8, 12, 13, 24, 36 and 44 because they flag correct LaTeX far more often than mistakes. We skip `.sty` files because they contain package code rather than prose. |
+| Markdown | `.md` | PyMarkdown | We allow long lines (`md013`) and inline HTML (`md033`), and we skip the emphasis style (`md049`) because it reads subscripts in math as emphasis. We read YAML front matter as metadata, not as a heading, and a file in a `templates` folder may start below the top heading level because it is part of another file. |
 | Rust | `.rs` | rustfmt and Clippy | We run `cargo fmt` and `cargo clippy -D warnings` in each crate. For standalone `.rs` files we run only rustfmt. |
 
 The command exits with status 1 when anything needs attention, so you can use it in CI and Git hooks.
+
+## Notes
+
+We use `cs note new` to create a Markdown note and add it to the folder index.
+With `cs note find`, we find lines that contain all the search words.
+We look for notes in the folder given by `--root`, then in `CS_NOTES`, then in `~/Drive/Repositories/Knowledge/csNotes`.
+
+```sh
+cs note new "Lattice Reduction" --in subjects/lattices --description "Bases, LLL and BKZ"
+cs note find git branches
+```
 
 ## Feeds
 
@@ -65,6 +76,8 @@ Import your subscriptions from an OPML file and check that the feeds work.
 By default, `cs feeds` saves subscriptions in `~/.config/csscripts/feeds.opml` and reading history in `~/.local/state/csscripts/feeds.json`.
 It writes a dated HTML file in `~/.local/share/csscripts/digests/` whenever it finds new posts.
 The digest uses the Nord palette and DM Sans when installed (`brew install --cask font-dm-sans`), falling back to the system font.
+We number posts from 1 in the order they appear in each digest.
+We use `cs feeds save 2 5` to add posts 2 and 5 from the latest digest to our reading queue.
 The daily job posts a notification and opens the digest in your browser.
 
 ```sh
@@ -117,6 +130,7 @@ cs feeds schedule on --at 08:00
 
 | Tool | What it does |
 | --- | --- |
+| `note` | Create and find Markdown notes in csNotes. |
 | `feeds` | Read RSS and Atom feeds and write a daily digest. |
 
 ### Images

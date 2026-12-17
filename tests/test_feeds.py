@@ -74,7 +74,7 @@ def test_daily_digest(tmp_path, capsys):
     capsys.readouterr()
     feeds.main(["digest", "--no-open"])
     assert "No new posts." in capsys.readouterr().out
-    assert list(root.iterdir()) == [first]
+    assert set(root.iterdir()) == {first, first.with_suffix(".json")}
     rss.write_text(
         rss.read_text().replace(
             "</channel>", "<item><title>Next story</title></item></channel>"
@@ -194,5 +194,69 @@ def test_render_and_history(tmp_path, monkeypatch, capsys):
     entries.append(dict(title="New"))
     feeds.main(["digest"])
     assert feeds.latest() == first.with_stem(first.stem + "-2")
-    assert "<h4>New</h4>" in feeds.latest().read_text()
+    assert '<h4><small class="number">#1</small> New</h4>' in feeds.latest().read_text()
     assert feeds.latest().read_text().count("<article>") == 1
+
+
+def make_digest():
+    return feeds.write_digest(
+        [
+            (
+                feeds.Feed("News", name, "https://example.org"),
+                [
+                    dict(
+                        title=name + " post",
+                        link="https://example.org/" + name,
+                        authors=[dict(name="A"), dict(name="B")],
+                        published_parsed=datetime(
+                            2026, 12, 1, tzinfo=UTC
+                        ).utctimetuple(),
+                    )
+                ],
+            )
+            for name in ("One", "Two")
+        ],
+        [],
+    )
+
+
+def test_save(tmp_path, capsys):
+    path = make_digest()
+    assert re.findall(r'<small class="number">#(\d+)</small> ', path.read_text()) == [
+        "1",
+        "2",
+    ]
+    assert json.loads(path.with_suffix(".json").read_text()) == [
+        dict(
+            number=i,
+            title=name + " post",
+            link="https://example.org/" + name,
+            authors="A, B",
+            published="2026-12-01",
+            feed=name,
+        )
+        for i, name in enumerate(("One", "Two"), 1)
+    ]
+    queue = tmp_path / "queue.md"
+    for _ in range(2):
+        feeds.main(["save", "2", "--to", str(queue)])
+    assert (
+        queue.read_text().count(
+            "| [Two post](<https://example.org/Two>) | A, B | Two |"
+        )
+        == 1
+    )
+    assert "Skipped" in capsys.readouterr().out
+
+
+def test_queue_header(tmp_path):
+    make_digest()
+    queue = tmp_path / "queue.md"
+    feeds.main(["save", "1", "--to", str(queue)])
+    assert queue.read_text().splitlines(keepends=True)[:-1] == """# Reading Queue
+
+I save papers and posts from the daily feed digest here, oldest first. Once I have read one, I move it to its topic folder or delete its row.
+
+| Added | Title | Authors | Source |
+| --- | --- | --- | --- |
+""".splitlines(keepends=True)

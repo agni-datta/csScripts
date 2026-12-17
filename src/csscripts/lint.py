@@ -26,15 +26,17 @@ SUFFIXES = {
 }
 
 # ChkTeX warnings that fire on correct, ordinary LaTeX far more often than on
-# mistakes: 1 command followed by a space (\LaTeX is), 8 dash length (page
+# mistakes: 1 command followed by a space (\LaTeX is), 3 a superscript after
+# a closing parenthesis (\right)^n), 8 dash length (page
 # ranges in bibliographies), 12 and 13 sentence spacing after abbreviations,
 # 24 space before \label, 36 space before a parenthesis, 44 the TeX Live
 # regular expressions about table rules. A .chktexrc in the project wins.
-CHKTEX_QUIET = ["-n1", "-n8", "-n12", "-n13", "-n24", "-n36", "-n44"]
+CHKTEX_QUIET = ["-n1", "-n3", "-n8", "-n12", "-n13", "-n24", "-n36", "-n44"]
 
 # PyMarkdown rules that clash with how prose is written in Markdown here:
-# md013 line length (one paragraph per line is fine) and md033 inline HTML.
-MARKDOWN_QUIET = "md013,md033"
+# md013 line length (one paragraph per line is fine), md033 inline HTML and
+# md049 emphasis style, which reads the subscripts in $...$ math as emphasis.
+MARKDOWN_QUIET = "md013,md033,md049"
 
 
 @dataclass
@@ -117,19 +119,34 @@ def lint_markdown(files: list[Path], fix: bool, report: Report) -> None:
     if pymarkdown is None:
         report.skip("markdown (reinstall csScripts to get PyMarkdown)")
         return
-    names = [str(f) for f in files]
-    base = pymarkdown + [
-        "--disable-rules",
-        MARKDOWN_QUIET,
-        # Changelogs repeat "Fixes" under every version, which is fine.
-        "--set",
-        "plugins.md024.siblings_only=$!True",
-    ]
-    if fix:
-        _show(run(base + ["fix", *names]))
-    result = run(base + ["scan", *names])
-    _show(result)
-    report.issues += len([line for line in result.stdout.splitlines() if line.strip()])
+    # A file in a templates folder is a fragment of another file, so it may
+    # start below the top heading level.
+    fragments = [f for f in files if "templates" in f.parts]
+    whole = [f for f in files if "templates" not in f.parts]
+    for group, quiet in (
+        (whole, MARKDOWN_QUIET),
+        (fragments, MARKDOWN_QUIET + ",md041"),
+    ):
+        if not group:
+            continue
+        names = [str(f) for f in group]
+        base = pymarkdown + [
+            "--disable-rules",
+            quiet,
+            # Skills and pages start with YAML front matter, not a heading.
+            "--set",
+            "extensions.front-matter.enabled=$!True",
+            # Changelogs repeat "Fixes" under every version, which is fine.
+            "--set",
+            "plugins.md024.siblings_only=$!True",
+        ]
+        if fix:
+            _show(run(base + ["fix", *names]))
+        result = run(base + ["scan", *names])
+        _show(result)
+        report.issues += len(
+            [line for line in result.stdout.splitlines() if line.strip()]
+        )
 
 
 def lint_rust(files: list[Path], fix: bool, report: Report) -> None:

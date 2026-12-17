@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 2.2.0—2026-12-17
+
+### Additions
+
+- We use `cs note` to create, index and search Markdown notes in csNotes.
+- We number posts in each digest so we can save them to our reading queue with `cs feeds save`.
+
+### Changes
+
+- `cs lint` reads YAML front matter and lets files in `templates` folders start below the top heading. It no longer reports issues with emphasis style or ChkTeX warning 3.
+
 ## Version 2.1.0—2026-12-17
 
 ### Additions

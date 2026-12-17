@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "csscripts"
-version = "2.1.0"
+version = "2.2.0"
 description = "Small command-line tools for papers, PDFs and files, run as `cs TOOL`"
 readme = "README.md"
 license = { text = "MIT" }

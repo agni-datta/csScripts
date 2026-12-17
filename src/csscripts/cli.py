@@ -100,6 +100,7 @@ TOOLS = {
         False,
     ),
     "nfo": ("Files", "nfo", "main", "rename .nfo files to match their video", False),
+    "note": ("Reading", "notes", "main", "create and find notes in csNotes", True),
     "feeds": (
         "Reading",
         "feeds",

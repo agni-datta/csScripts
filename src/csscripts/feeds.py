@@ -210,17 +210,29 @@ def new_posts(entries: list[Record], state: Record, cutoff: float) -> list[Recor
     return posts
 
 
-def article(entry: Record) -> str:
-    title = link(entry.get("title") or "Untitled", entry.get("link", ""))
+def post_record(entry: Record, number: int, feed: str) -> Record:
     authors = ", ".join(
         a["name"] for a in entry.get("authors", []) if a.get("name")
     ) or entry.get("author", "")
     stamp = published(entry)
     day = datetime.fromtimestamp(stamp, UTC).date().isoformat() if stamp else ""
-    meta = escape(" · ".join(filter(None, [day, authors])))
+    return dict(
+        number=number,
+        title=entry.get("title") or "Untitled",
+        link=entry.get("link") or "",
+        authors=authors,
+        published=day,
+        feed=feed,
+    )
+
+
+def article(entry: Record, post: Record) -> str:
+    title = link(post["title"], post["link"])
+    number = f'<small class="number">#{post["number"]}</small> '
+    meta = escape(" · ".join(filter(None, [post["published"], post["authors"]])))
     metadata = f"<small>{meta}</small>" if meta else ""
     text = summary(entry.get("summary", ""))
-    return f"<article><h4>{title}</h4>{metadata}<p>{text}</p></article>"
+    return f"<article><h4>{number}{title}</h4>{metadata}<p>{text}</p></article>"
 
 
 STYLE = """
@@ -266,6 +278,7 @@ body {
 }
 a { color: var(--link); }
 a:hover { color: var(--hover); }
+.number { margin-right: .25rem; }
 small, .counts { color: var(--muted); }
 nav { font-size: .95rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0 1rem; list-style: none; padding: 0; margin: 0 0 .5rem; }
@@ -297,8 +310,10 @@ def write_digest(groups: list[tuple[Feed, list[Record]]], failures: list[str]) -
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>Digest {day}</title><style>{STYLE}</style></head><body>",
         f'<h1>{day}</h1><p class="counts">{count} new posts from {len(groups)} feeds</p>',
+        '<p class="counts">Save posts to your reading queue with <code>cs feeds save N…</code>.</p>',
         '<nav aria-label="Contents">',
     ]
+    records: list[Record] = []
     sections = []
     folder = None
     for index, (feed, posts) in enumerate(groups):
@@ -317,7 +332,10 @@ def write_digest(groups: list[tuple[Feed, list[Record]]], failures: list[str]) -
         sections.append(
             f'<details open><summary><h3 id="{anchor}">{link(feed.title, feed.site)}</h3></summary>'
         )
-        sections.extend(map(article, posts))
+        for entry in posts:
+            post = post_record(entry, len(records) + 1, feed.title)
+            records.append(post)
+            sections.append(article(entry, post))
         sections.append("</details>")
     if folder is not None:
         lines.append("</ul>")
@@ -336,9 +354,11 @@ def write_digest(groups: list[tuple[Feed, list[Record]]], failures: list[str]) -
         try:
             with path.open("x", encoding="utf-8") as stream:
                 stream.write("\n".join(lines))
-            return path
         except FileExistsError:
             number += 1
+            continue
+        atomic(path.with_suffix(".json"), json.dumps(records).encode())
+        return path
 
 
 def latest() -> Path | None:
@@ -347,6 +367,97 @@ def latest() -> Path | None:
         if match := re.fullmatch(r"(\d{4}-\d\d-\d\d)(?:-(\d+))?", path.stem):
             candidates.append((match[1], int(match[2] or 1), path))
     return max(candidates)[2] if candidates else None
+
+
+QUEUE_HEADER = """# Reading Queue
+
+I save papers and posts from the daily feed digest here, oldest first. Once I have read one, I move it to its topic folder or delete its row.
+
+| Added | Title | Authors | Source |
+| --- | --- | --- | --- |
+"""
+
+
+def queue_path(target: Path | None) -> Path:
+    configured = target or os.getenv("CS_READING_QUEUE")
+    if configured:
+        return Path(configured).expanduser()
+    folder = Path.home() / "Drive/Repositories/Knowledge/csResearch"
+    if not folder.is_dir():
+        raise ToolError("Choose a queue with --to or set CS_READING_QUEUE.")
+    return folder / "queue.md"
+
+
+def cell(value: str) -> str:
+    return " ".join(value.splitlines()).replace("|", r"\|")
+
+
+def choose_posts(posts: list[Record]) -> list[str]:
+    lines = [
+        " ".join(f'{p["number"]}  {p["title"]} — {p["feed"]}'.splitlines())
+        for p in posts
+    ]
+    if sys.stdin.isatty() and sys.stdout.isatty() and shutil.which("fzf"):
+        result = subprocess.run(
+            ["fzf", "--multi"],
+            input="\n".join(lines),
+            text=True,
+            stdout=subprocess.PIPE,
+        )
+        return [line.split()[0] for line in result.stdout.splitlines()]
+    print(*lines, sep="\n")
+    try:
+        return input("Post numbers: ").replace(",", " ").split()
+    except EOFError:
+        return []
+
+
+def selected_posts(args: argparse.Namespace) -> list[Record]:
+    digest = args.digest or latest()
+    if not digest or not (path := digest.expanduser().with_suffix(".json")).is_file():
+        raise ToolError(
+            "This digest has no saved post list; the next digest will have one."
+        )
+    posts = json.loads(path.read_text(encoding="utf-8"))
+    fields = ("title", "link", "authors", "published", "feed")
+    if not isinstance(posts, list) or any(
+        not isinstance(p, dict)
+        or p.get("number") != i
+        or not all(isinstance(p.get(key), str) for key in fields)
+        for i, p in enumerate(posts, 1)
+    ):
+        raise ToolError(f"Invalid post list in {path}.")
+    if not posts:
+        raise ToolError("This digest has no posts.")
+    numbers = args.numbers or choose_posts(posts)
+    lookup = {str(p["number"]): p for p in posts}
+    if any(n not in lookup for n in numbers):
+        raise ToolError(f"Choose post numbers from 1 to {len(posts)}.")
+    return [lookup[n] for n in numbers]
+
+
+def save(args: argparse.Namespace) -> None:
+    posts = selected_posts(args)
+    if not posts:
+        return
+    path = queue_path(args.to)
+    data = path.read_text(encoding="utf-8") if path.exists() else QUEUE_HEADER
+    if not data.endswith("\n"):
+        data += "\n"
+    count = 0
+    for post in posts:
+        url = cell(post["link"])
+        title = cell(post["title"]).replace("[", r"\[").replace("]", r"\]")
+        if not url:
+            raise ToolError(f"{title} has no link.")
+        if url in data:
+            print(f"Skipped {title} because its link is already in the queue.")
+            continue
+        data += f'| {date.today()} | [{title}](<{url}>) | {cell(post["authors"])} | {cell(post["feed"])} |\n'
+        count += 1
+    if count:
+        atomic(path, data.encode())
+    print(f"Saved {count} {'post' if count == 1 else 'posts'} to {path}")
 
 
 def notify(message: str) -> None:
@@ -552,6 +663,10 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
         help="Days to include on the first run (default 1)",
     )
     digest.add_argument("--scheduled", action="store_true")
+    queue = command("save", "Save digest posts to your reading queue.")
+    queue.add_argument("numbers", nargs="*", metavar="NUMBER")
+    queue.add_argument("--digest", type=Path)
+    queue.add_argument("--to", type=Path)
     command("open", "Open the latest digest.")
     jobs = command(
         "schedule", "Manage the daily digest. On macOS, missed runs start after wake."
@@ -569,6 +684,9 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def run(args: argparse.Namespace) -> int:
     cmd = args.command
+    if cmd == "save":
+        save(args)
+        return 0
     if cmd == "schedule":
         print(schedule(args.action, getattr(args, "at", "08:00")))
         return 0
