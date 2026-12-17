@@ -87,6 +87,9 @@ def check(url, timeout):
             return ("broken" if broken else "unverified"), str(reason)
         if method == "HEAD" and status in (403, 405, 501):
             continue
+        if status == 404 and parts.hostname in ("github.com", "www.github.com"):
+            # GitHub answers 404 for private repositories too.
+            return "unverified", "404, maybe private"
         if status in (404, 410):
             return "broken", status
         if status in (401, 403, 429) or 500 <= status < 600:

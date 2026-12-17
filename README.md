@@ -61,7 +61,7 @@ The command exits with status 1 when anything needs attention, so you can use it
 
 ## Markdown links
 
-The command `cs links` checks every web link in the Markdown files under the current folder, or under the files and folders that you name, as in `cs links README.md docs`. It skips code, checks each address once and prints the first place where a broken or doubtful link appears. A page that is gone (404 or 410) or a host that no longer exists counts as broken, and only then does the command exit with status 1. Sites that block scripts or have certificate trouble often answer 401, 403 or 429, so we list those as unverified and leave the verdict to you. The options `--workers` (8 by default) and `--timeout` (20 seconds) tune the speed.
+The command `cs links` checks every web link in the Markdown files under the current folder, or under the files and folders that you name, as in `cs links README.md docs`. It skips code, checks each address once and prints the first place where a broken or doubtful link appears. A page that is gone (404 or 410) or a host that no longer exists counts as broken, and only then does the command exit with status 1. GitHub is the exception, because it answers 404 for private repositories as well. Sites that block scripts or have certificate trouble often answer 401, 403 or 429, so we list those as unverified and leave the verdict to you. The options `--workers` (8 by default) and `--timeout` (20 seconds) tune the speed.
 
 ## Notes
 

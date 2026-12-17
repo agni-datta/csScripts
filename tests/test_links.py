@@ -89,3 +89,16 @@ def test_certificate_errors_are_unverified(monkeypatch):
 
     monkeypatch.setattr(links, "request", fail)
     assert links.check("https://example.edu/", 5)[0] == "unverified"
+
+
+def test_github_404_is_unverified(monkeypatch):
+    from urllib.error import HTTPError
+
+    from csscripts import links
+
+    def missing(url, method, timeout):
+        raise HTTPError(url, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(links, "request", missing)
+    assert links.check("https://github.com/a/b/releases/tag/x", 5)[0] == "unverified"
+    assert links.check("https://example.edu/gone", 5)[0] == "broken"
