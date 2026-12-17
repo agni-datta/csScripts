@@ -1,13 +1,3 @@
----
-title: README
-aliases: [README, 'README, "csScripts"']
-linter-yaml-title-alias: README
-date created: Monday, April 20th 2026, 10:44:03 pm
-date modified: Wednesday, October 14th 2026, 3:26:02 am
----
-
-<!-- @format -->
-
 ## csScripts
 
 This is a box of small Python tools for the chores around research writing: checking British spelling and grammar in LaTeX, cleaning auxiliary files, converting and signing PDFs, renaming files in bulk and a few system helpers. Each tool is a plain module that you can import or run on its own, and `script_launcher.py` shows them all in one menu. They need Python 3.10 or newer, and some call an outside program such as `aspell`, `qpdf` or `gpg`, which the list below names.

@@ -1,11 +1,3 @@
----
-title: CHANGELOG
-linter-yaml-title-alias: CHANGELOG
-date created: Monday, April 20th 2026, 10:44:39 pm
-date modified: Wednesday, October 14th 2026, 3:27:54 am
-aliases: CHANGELOG
----
-
 ## CHANGELOG
 
 ### Version 1.1.0—2026-04-21

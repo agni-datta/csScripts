@@ -1,11 +1,3 @@
----
-title: CONTRIBUTING
-linter-yaml-title-alias: CONTRIBUTING
-date created: Tuesday, March 24th 2026, 3:56:15 pm
-date modified: Wednesday, October 14th 2026, 3:27:54 am
-aliases: CONTRIBUTING
----
-
 ## Contributing to Computer Science Scripts (csScripts)
 
 We extend our sincere appreciation for your interest in contributing to the csScripts project. This document delineates the guidelines and protocols for contributing to this scholarly endeavor.
